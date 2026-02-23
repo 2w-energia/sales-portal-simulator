@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { EngineService } from './engine/engine.service';
 import type { CreateSimulationDto, HorizonMonths } from './dto/create-simulation.dto';
@@ -92,9 +93,9 @@ export class SimulationsService {
         apiKeyId,
         status,
         engineVersion: this.engine.getVersion(),
-        requestPayload,
-        responsePayload: responsePayload as object,
-        errorPayload,
+        requestPayload: requestPayload as unknown as Prisma.InputJsonValue,
+        responsePayload: responsePayload as unknown as Prisma.InputJsonValue,
+        errorPayload: errorPayload == null ? undefined : (errorPayload as unknown as Prisma.InputJsonValue),
         expiresAt,
         idempotencyKey: idempotencyKey ?? null,
       },

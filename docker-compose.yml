@@ -1,0 +1,42 @@
+# Development: postgres + API with hot reload
+# Usage: docker-compose up
+# API: http://localhost:3000  |  Swagger: http://localhost:3000/api
+# DB:  localhost:5432 (sim/sim/simulator)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sim
+      POSTGRES_PASSWORD: sim
+      POSTGRES_DB: simulator
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sim -d simulator"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      target: development
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://sim:sim@postgres:5432/simulator
+      API_KEY_PEPPER: ${API_KEY_PEPPER:-dev-pepper}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

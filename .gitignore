@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+
+# Build / output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+!.env.docker.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Cursor
+.cursor/
+
+# Docs (gerados ou temporários; descomente para ignorar toda a pasta docs/)
+# docs/
+
+# Docker (overrides locais; Dockerfile e docker-compose.yml permanecem versionados)
+docker-compose.override.yml
+.docker/
+
+# Test / coverage
+coverage/
+.nyc_output/
+*.lcov
+
+# Prisma
+# (migrations ficam no repo; .env não)
+
+# Misc
+*.pid
+*.seed
+*.pid.lock

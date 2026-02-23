@@ -1,19 +1,28 @@
-import { Injectable, BadRequestException, InternalServerErrorException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { EngineService } from './engine/engine.service';
+import { Injectable, BadRequestException, InternalServerErrorException, Inject } from '@nestjs/common';
 import type { CreateSimulationDto, HorizonMonths } from './dto/create-simulation.dto';
 import type { SimulationResponseDto } from './dto/simulation-response.dto';
 import { API_KEY_PAYLOAD_KEY, type RequestWithAuth } from '../auth/auth.types';
 import type { SimulationMatrix } from './engine/types/matrix.types';
+import type { SimulationEngine } from './engine/simulation-engine.port';
+import { SIMULATION_ENGINE } from './engine/simulation-engine.port';
+import type {
+  SimulationRunRepository,
+  CreateSimulationRunData,
+} from './repository/simulation-run.repository';
+import { SIMULATION_RUN_REPOSITORY } from './repository/simulation-run.repository';
 
 const VALID_HORIZON: HorizonMonths[] = [36, 60, 84];
+const DEFAULT_TTL_DAYS = 30;
+/** Placeholder for response id until persisted (replaced by run.id). */
+const RESPONSE_ID_PLACEHOLDER = '';
 
 @Injectable()
 export class SimulationsService {
   constructor(
-    private readonly prisma: PrismaService,
-    private readonly engine: EngineService,
+    @Inject(SIMULATION_RUN_REPOSITORY)
+    private readonly simulationRunRepo: SimulationRunRepository,
+    @Inject(SIMULATION_ENGINE)
+    private readonly engine: SimulationEngine,
   ) {}
 
   async create(dto: CreateSimulationDto, request: RequestWithAuth): Promise<SimulationResponseDto> {
@@ -23,16 +32,7 @@ export class SimulationsService {
     const apiKeyId = request[API_KEY_PAYLOAD_KEY].apiKeyId;
     const idempotencyKey = request.headers?.['idempotency-key'] ?? undefined;
 
-    if (idempotencyKey) {
-      const existing = await this.prisma.simulationRun.findUnique({
-        where: { idempotencyKey },
-      });
-      if (existing) {
-        return this.toResponseDto(existing);
-      }
-    }
-
-    const ttlDays = dto.ttlDays ?? 30;
+    const ttlDays = dto.ttlDays ?? DEFAULT_TTL_DAYS;
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + ttlDays);
 
@@ -60,7 +60,7 @@ export class SimulationsService {
       });
 
       responsePayload = {
-        id: '', // set after insert
+        id: RESPONSE_ID_PLACEHOLDER,
         status: 'SUCCESS',
         engineVersion: this.engine.getVersion(),
         horizonMonths: dto.horizonMonths,
@@ -74,7 +74,7 @@ export class SimulationsService {
       status = 'FAILED';
       errorPayload = { message: (err as Error).message };
       responsePayload = {
-        id: '',
+        id: RESPONSE_ID_PLACEHOLDER,
         status: 'FAILED',
         engineVersion: this.engine.getVersion(),
         horizonMonths: dto.horizonMonths,
@@ -87,30 +87,36 @@ export class SimulationsService {
       throw new InternalServerErrorException('Unexpected: response payload not set');
     }
 
-    const run = await this.prisma.simulationRun.create({
-      data: {
-        clientId,
-        apiKeyId,
-        status,
-        engineVersion: this.engine.getVersion(),
-        requestPayload: requestPayload as unknown as Prisma.InputJsonValue,
-        responsePayload: responsePayload as unknown as Prisma.InputJsonValue,
-        errorPayload: errorPayload == null ? undefined : (errorPayload as unknown as Prisma.InputJsonValue),
-        expiresAt,
-        idempotencyKey: idempotencyKey ?? null,
-      },
-    });
-
-    return {
-      ...responsePayload,
-      id: run.id,
+    const createData: CreateSimulationRunData = {
+      clientId,
+      apiKeyId,
+      status,
+      engineVersion: this.engine.getVersion(),
+      requestPayload: requestPayload,
+      responsePayload: responsePayload,
+      errorPayload: errorPayload ?? undefined,
+      expiresAt,
+      idempotencyKey: idempotencyKey ?? null,
     };
+
+    return this.simulationRunRepo.runInTransaction(async (tx) => {
+      if (idempotencyKey) {
+        const existing = await tx.findUniqueByIdempotencyKey(idempotencyKey);
+        if (existing) {
+          return this.toResponseDto(existing);
+        }
+      }
+
+      const run = await tx.create(createData);
+      return {
+        ...responsePayload,
+        id: run.id,
+      };
+    });
   }
 
   async findById(id: string, clientId: string): Promise<SimulationResponseDto | null> {
-    const run = await this.prisma.simulationRun.findFirst({
-      where: { id, clientId },
-    });
+    const run = await this.simulationRunRepo.findByIdAndClient(id, clientId);
     if (!run || run.expiresAt < new Date()) return null;
     return this.toResponseDto(run);
   }

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import type { EngineInput, EngineOutput, MonthResult, UcResult } from './types/matrix.types';
-import { ExpressionEnum } from './types/expression.enum';
+import type { SimulationEngine } from './simulation-engine.port';
 
 const ENGINE_VERSION = '0.1.0-stub';
 
@@ -10,7 +10,7 @@ const ENGINE_VERSION = '0.1.0-stub';
  * Replace with real expression evaluation under src/simulations/engine.
  */
 @Injectable()
-export class EngineService {
+export class EngineService implements SimulationEngine {
   getVersion(): string {
     return ENGINE_VERSION;
   }

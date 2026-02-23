@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ApiClient {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  apiKeys   ApiKey[]
+  simulationRuns SimulationRun[]
+
+  @@map("api_clients")
+}
+
+model ApiKey {
+  id         String    @id @default(uuid()) @db.Uuid
+  clientId   String    @map("client_id") @db.Uuid
+  client     ApiClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  name       String
+  prefix     String    // first chars for lookup (e.g. "sk_live_abc")
+  keyHash    String    @map("key_hash") // HMAC-SHA256 or bcrypt
+  scopes     String[]  @default([])
+  isActive   Boolean   @default(true) @map("is_active")
+  expiresAt DateTime? @map("expires_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  simulationRuns SimulationRun[]
+
+  @@index([clientId])
+  @@index([prefix])
+  @@map("api_keys")
+}
+
+model SimulationRun {
+  id              String   @id @default(uuid()) @db.Uuid
+  clientId        String   @map("client_id") @db.Uuid
+  client          ApiClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  apiKeyId        String?  @map("api_key_id") @db.Uuid
+  apiKey          ApiKey?  @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  status          String   // SUCCESS | FAILED
+  engineVersion   String   @map("engine_version")
+  requestPayload  Json     @map("request_payload")
+  responsePayload Json?    @map("response_payload")
+  errorPayload    Json?    @map("error_payload")
+  expiresAt       DateTime @map("expires_at")
+  idempotencyKey  String?  @unique @map("idempotency_key")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@index([clientId, createdAt])
+  @@index([idempotencyKey])
+  @@map("simulation_runs")
+}

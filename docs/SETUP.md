@@ -25,7 +25,7 @@ Edite `.env`:
 
 | Variável        | Uso                                                                 |
 |-----------------|---------------------------------------------------------------------|
-| `DATABASE_URL`  | Conexão PostgreSQL (ex.: `postgresql://sim:sim@localhost:5432/simulator`) |
+| `DATABASE_URL`  | Conexão PostgreSQL. Local: `postgresql://sim:sim@localhost:5432/simulator`. Com Postgres via Docker: use porta **5440** (ex.: `postgresql://sim:sim@localhost:5440/simulator`). |
 | `PORT`          | Porta da API (padrão `3000`)                                       |
 | `API_KEY_PEPPER`| Pepper para hash das API keys (em produção use segredo forte)      |
 
@@ -43,9 +43,9 @@ Sobe Postgres + API com hot reload e aplica migrações na subida:
 docker-compose up
 ```
 
-- **API:** http://localhost:3000  
-- **Swagger:** http://localhost:3000/api  
-- **Postgres:** localhost:5432 (usuário/senha/db: `sim`/`sim`/`simulator`)
+- **API:** http://localhost:3002  
+- **Swagger:** http://localhost:3002/api  
+- **Postgres:** localhost:5440 (usuário/senha/db: `sim`/`sim`/`simulator`)
 
 Para rodar em background:
 
@@ -89,6 +89,8 @@ npm run start:dev
 - **API:** http://localhost:3000  
 - **Swagger:** http://localhost:3000/api  
 
+Com **Docker (Opção A)** a API e o Swagger ficam na porta **3002**; com **Local (Opção B)** na porta definida em `PORT` (padrão 3000).
+
 ---
 
 ## 3. API key para testes
@@ -108,24 +110,26 @@ Se não usar o seed, crie manualmente no banco (ou via Prisma Studio `npx prisma
 
 ## 4. Testes manuais
 
+Use a porta **3002** se subiu com Docker (Opção A), ou **3000** se está rodando local (Opção B). Nos exemplos abaixo, substitua `PORT` por 3002 ou 3000 conforme o caso.
+
 ### Health (sem autenticação)
 
 ```bash
-curl -s http://localhost:3000/health | jq
+curl -s http://localhost:PORT/health | jq
 ```
 
 Resposta esperada: `{ "status": "ok", "database": "connected" }`.
 
 ### Swagger
 
-1. Abrir http://localhost:3000/api  
+1. Abrir http://localhost:PORT/api (PORT = 3002 com Docker, 3000 local).  
 2. Clicar em **Authorize** e informar a API key (ex.: `test-key-12345678`).  
 3. Testar **POST /v1/simulations** e **GET /v1/simulations/:id** pela interface.
 
 ### POST /v1/simulations (criar simulação)
 
 ```bash
-curl -s -X POST http://localhost:3000/v1/simulations \
+curl -s -X POST http://localhost:PORT/v1/simulations \
   -H "Content-Type: application/json" \
   -H "X-API-Key: test-key-12345678" \
   -d '{
@@ -151,7 +155,7 @@ O array `cp` (e `cfp`) deve ter exatamente **36** elementos para `horizonMonths:
 Use o `id` retornado no POST:
 
 ```bash
-curl -s http://localhost:3000/v1/simulations/SEU_UUID_AQUI \
+curl -s http://localhost:PORT/v1/simulations/SEU_UUID_AQUI \
   -H "X-API-Key: test-key-12345678" | jq
 ```
 
@@ -160,7 +164,7 @@ curl -s http://localhost:3000/v1/simulations/SEU_UUID_AQUI \
 Para repetir a mesma criação sem duplicar:
 
 ```bash
-curl -s -X POST http://localhost:3000/v1/simulations \
+curl -s -X POST http://localhost:PORT/v1/simulations \
   -H "Content-Type: application/json" \
   -H "X-API-Key: test-key-12345678" \
   -H "Idempotency-Key: meu-key-unico-123" \
@@ -187,7 +191,7 @@ curl -s -X POST http://localhost:3000/v1/simulations \
 
 ## 6. Resumo mínimo (checklist)
 
-1. `cp .env.example .env` e ajustar `DATABASE_URL` (e `API_KEY_PEPPER` se quiser).  
-2. **Docker:** `docker-compose up` e acessar http://localhost:3000/api.  
+1. `cp .env.example .env` e ajustar `DATABASE_URL` (e `API_KEY_PEPPER` se quiser). Para Postgres via Docker use porta 5440 em `DATABASE_URL`.  
+2. **Docker:** `docker-compose up` e acessar http://localhost:3002/api.  
    **Local:** `npm install && npx prisma generate && docker-compose up -d postgres && npx prisma migrate deploy && npx prisma db seed && npm run start:dev`.  
-3. Testar: `curl http://localhost:3000/health` e depois POST/GET em `/v1/simulations` com header `X-API-Key: test-key-12345678` (após seed).
+3. Testar: `curl http://localhost:3002/health` (Docker) ou `curl http://localhost:3000/health` (local) e depois POST/GET em `/v1/simulations` com header `X-API-Key: test-key-12345678` (após seed).

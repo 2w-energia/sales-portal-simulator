@@ -1,0 +1,584 @@
+Curl:
+curl -X 'POST' \
+  'http://localhost:3002/v1/simulations' \
+  -H 'accept: application/json' \
+  -H 'X-API-Key: test-key-12345678' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "productId": "prod-001",
+  "optionCd": "OPT-A",
+  "energyType": "ELECTRICITY",
+  "horizonMonths": 36,
+  "ttlDays": 30,
+  "includeMatrix": false,
+  "consumerUnits": [
+    {
+      "ucId": "uc-001",
+      "state": "SP",
+      "categoryCd": "RESIDENTIAL",
+      "cp": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135
+      ],
+      "cfp": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        235
+      ],
+      "dp": 50,
+      "dfp": 40
+    }
+  ]
+}'
+
+
+Response:
+{
+  "id": "33172a63-e9ef-4e9e-a449-65bbf045abb0",
+  "status": "SUCCESS",
+  "engineVersion": "1.0.0",
+  "horizonMonths": 36,
+  "expiresAt": "2026-03-29T17:38:45.957Z",
+  "results": [
+    {
+      "ucId": "uc-001",
+      "months": [
+        {
+          "monthIndex": 0,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 1,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 2,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 3,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 4,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 5,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 6,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 7,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 8,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 9,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 10,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 11,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 12,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 13,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 14,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 15,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 16,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 17,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 18,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 19,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 20,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 21,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 22,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 23,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 24,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 25,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 26,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 27,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 28,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 29,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 30,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 31,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 32,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 33,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 34,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        },
+        {
+          "monthIndex": 35,
+          "acr": "0.00",
+          "acl": "0.00",
+          "price": "0.00",
+          "discountPercent": "0.00",
+          "economyValue": "0.00",
+          "commissions": {
+            "commissionTotal": "0.00",
+            "commissionPartner": "0.00",
+            "commissionCloser": "0.00"
+          }
+        }
+      ]
+    }
+  ]
+}

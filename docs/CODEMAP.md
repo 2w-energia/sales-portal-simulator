@@ -52,22 +52,72 @@ src/
     engine/
       engine.module.ts
       engine.service.ts
+      simulation-engine.port.ts
       types/
         expression.enum.ts
         matrix.types.ts
+        engine-context.types.ts
       expressions/
+        consumption.ts
         acr.expression.ts
         acl.expression.ts
-        el-price-cost.expression.ts
-        commission-total.expression.ts
-        ...
+        economy.expression.ts
+        price.expression.ts
+        commission.expression.ts
       helpers/
-        decimal.ts
         rounding.ts
+        input.ts
 
   health/
     health.controller.ts
     health.module.ts
+
+---
+
+## Engine (engine.service + expressions)
+
+**Objetivo:** Calcular a matriz mês a mês (ExpressionEnum → monthIndex → Decimal) e gerar `EngineOutput` com `results[]` por UC. O engine é isolado em `src/simulations/engine/` e injetado via porta `SimulationEngine`.
+
+**Performance e desenho:** [ENGINE-PERFORMANCE.md](ENGINE-PERFORMANCE.md). **Implementação (arquivos, cálculos, fluxos):** [ENGINE-IMPLEMENTATION.md](ENGINE-IMPLEMENTATION.md).
+
+### Arquivos principais
+
+| Arquivo | Responsabilidade |
+|--------|-------------------|
+| `engine.service.ts` | Implementação do motor: `run(EngineInput) → EngineOutput`, `getVersion()`. Atualmente stub com valores determinísticos por mês. |
+| `simulation-engine.port.ts` | Porta `SimulationEngine`: `run`, `getVersion`. Token `SIMULATION_ENGINE` para injeção. |
+| `engine.module.ts` | Registra `EngineService` e fornece `SIMULATION_ENGINE`; exporta para uso em `SimulationsService`. |
+
+### Tipos (`types/`)
+
+| Arquivo | Conteúdo |
+|--------|----------|
+| `expression.enum.ts` | `ExpressionEnum`: ACR, ACL, EL_PRICE_COST, COMMISSION_TOTAL. Define as chaves da matriz de expressões. |
+| `matrix.types.ts` | `SimulationMatrix` = expression → monthIndex → string; `EngineInput` (horizonMonths, includeMatrix, simulationConfigs, consumerUnits); `MonthResult`, `UcResult`, `EngineOutput`. |
+| `engine-context.types.ts` | `EngineContext` (tarifas, tributos, fatores); `buildEngineContext(simulationConfigs)` para resolver configs em números. |
+
+### engine.service.ts (detalhe)
+
+- **Entrada:** `EngineInput` — horizonMonths, includeMatrix, productId, optionCd, energyType, simulationConfigs, consumerUnits (ucId, state, categoryCd, cp[], cfp[], dp, dfp).
+- **Saída:** `EngineOutput` — `results: UcResult[]`; `matrix?` apenas quando `includeMatrix === true` (dados da primeira UC).
+- **Comportamento:** Resolve `EngineContext` de simulationConfigs; para cada UC expande dp/dfp, executa expressões (consumption → acr → acl → economy → price → commission), monta `MonthResult[]` com rounding; opcionalmente preenche matrix.
+- **Versão:** `1.0.0`.
+
+### expressions/
+
+- **consumption.ts:** C_m, C_loss_m (vetorizado).
+- **acr.expression.ts:** ACR_m (mercado cativo).
+- **acl.expression.ts:** ACL_m (EXP_m, divisor, subvenções, mercado livre).
+- **economy.expression.ts:** Economia_m = ACR − ACL; desconto para exibição.
+- **price.expression.ts:** Preco_m (preço fixo).
+- **commission.expression.ts:** comissão total/partner/closer sobre economia.
+- Cálculos em `number[]`; saída em string via `helpers/rounding.ts`.
+
+### Fluxo de dados
+
+1. `SimulationsService` chama `SimulationEngine.run(input)` com `includeMatrix` do DTO.
+2. Engine constrói `EngineContext`; para cada UC expande dp/dfp, executa pipeline de expressões (vetorizado), monta `MonthResult[]` e opcionalmente matrix (primeira UC).
+3. `EngineOutput.results` (e `matrix` se solicitado) compõem o payload da API e o `responsePayload` persistido.
 
 ---
 
@@ -144,7 +194,7 @@ Optional later: ECS Fargate
 - Security:
   - API key auth, hashed storage, optional rate limit
 - Precision:
-  - Use decimal types for money and percent
+  - Use decimal types for money and percent in API/output; no float in exposed values. Engine internals: see [ENGINE-PERFORMANCE.md](ENGINE-PERFORMANCE.md) (number in core, string on output).
 - Observability:
   - health endpoint
   - requestId in logs

@@ -1,7 +1,7 @@
 # Development: postgres + API with hot reload
 # Usage: docker-compose up
-# API: http://localhost:3000  |  Swagger: http://localhost:3000/api
-# DB:  localhost:5432 (sim/sim/simulator)
+# API: http://localhost:3002  |  Swagger: http://localhost:3002/api
+# DB:  localhost:5440 (sim/sim/simulator)
 
 services:
   postgres:
@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: sim
       POSTGRES_DB: simulator
     ports:
-      - "5433:5432"
+      - "5440:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,7 +25,7 @@ services:
       context: .
       target: development
     ports:
-      - "3000:3000"
+      - "3002:3000"
     environment:
       NODE_ENV: development
       PORT: 3000

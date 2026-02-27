@@ -61,6 +61,9 @@ export class SimulationResponseDto {
   @ApiProperty({ type: [UcResultDto], description: 'Results per consumer unit' })
   results: UcResultDto[];
 
-  @ApiPropertyOptional({ description: 'Expression matrix (audit); present when includeMatrix was true' })
+  @ApiPropertyOptional({
+    description:
+      'Expression matrix (audit); present when includeMatrix was true. When multiple UCs, matrix reflects the first UC. Keys: ACR, ACL, ECONOMY, PRICE, DISCOUNT_PERCENT, COMMISSION_*.',
+  })
   matrix?: Record<string, Record<number, string>>;
 }

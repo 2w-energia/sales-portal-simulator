@@ -47,6 +47,7 @@ export class SimulationsService {
         productId: dto.productId,
         optionCd: dto.optionCd,
         energyType: dto.energyType,
+        includeMatrix: dto.includeMatrix ?? false,
         simulationConfigs: dto.simulationConfigs,
         consumerUnits: dto.consumerUnits.map((uc) => ({
           ucId: uc.ucId,

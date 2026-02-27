@@ -1,14 +1,15 @@
 import { ExpressionEnum } from './expression.enum';
-import Decimal from 'decimal.js';
 
-/** Matrix: expression -> monthIndex -> value (Decimal). */
-export type SimulationMatrix = Partial<Record<ExpressionEnum, Record<number, Decimal>>>;
+/** Matrix: expression -> monthIndex -> value (string for API/output). */
+export type SimulationMatrix = Partial<Record<ExpressionEnum, Record<number, string>>>;
 
 export interface EngineInput {
   horizonMonths: number;
   productId: string;
   optionCd: string;
   energyType?: string;
+  /** When true, engine may populate matrix in output (audit). */
+  includeMatrix?: boolean;
   simulationConfigs?: Array<{ configCd: string; configValue: string }>;
   consumerUnits: Array<{
     ucId: string;

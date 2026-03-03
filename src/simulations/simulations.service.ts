@@ -1,5 +1,5 @@
-import { Injectable, BadRequestException, InternalServerErrorException, Inject } from '@nestjs/common';
-import type { CreateSimulationDto, HorizonMonths } from './dto/create-simulation.dto';
+import { Injectable, InternalServerErrorException, Inject } from '@nestjs/common';
+import type { CreateSimulationDto } from './dto/create-simulation.dto';
 import type { SimulationResponseDto } from './dto/simulation-response.dto';
 import { API_KEY_PAYLOAD_KEY, type RequestWithAuth } from '../auth/auth.types';
 import type { SimulationMatrix } from './engine/types/matrix.types';
@@ -10,8 +10,8 @@ import type {
   CreateSimulationRunData,
 } from './repository/simulation-run.repository';
 import { SIMULATION_RUN_REPOSITORY } from './repository/simulation-run.repository';
+import { validateHorizonAndArrays } from './validators/simulation-input.validator';
 
-const VALID_HORIZON: HorizonMonths[] = [36, 60, 84];
 const DEFAULT_TTL_DAYS = 30;
 /** Placeholder for response id until persisted (replaced by run.id). */
 const RESPONSE_ID_PLACEHOLDER = '';
@@ -26,7 +26,7 @@ export class SimulationsService {
   ) {}
 
   async create(dto: CreateSimulationDto, request: RequestWithAuth): Promise<SimulationResponseDto> {
-    this.validateHorizonAndArrays(dto);
+    validateHorizonAndArrays(dto);
 
     const clientId = request[API_KEY_PAYLOAD_KEY].clientId;
     const apiKeyId = request[API_KEY_PAYLOAD_KEY].apiKeyId;
@@ -125,20 +125,6 @@ export class SimulationsService {
   private toResponseDto(run: { id: string; responsePayload: unknown }): SimulationResponseDto {
     const payload = run.responsePayload as SimulationResponseDto;
     return { ...payload, id: run.id };
-  }
-
-  private validateHorizonAndArrays(dto: CreateSimulationDto): void {
-    if (!VALID_HORIZON.includes(dto.horizonMonths)) {
-      throw new BadRequestException(`horizonMonths must be one of ${VALID_HORIZON.join(', ')}`);
-    }
-    const expectedLen = dto.horizonMonths;
-    for (const uc of dto.consumerUnits) {
-      if (uc.cp.length !== expectedLen || uc.cfp.length !== expectedLen) {
-        throw new BadRequestException(
-          `Consumer unit ${uc.ucId}: cp and cfp must have length ${expectedLen}`,
-        );
-      }
-    }
   }
 
   private serializeMatrix(matrix: SimulationMatrix): Record<string, Record<number, string>> {

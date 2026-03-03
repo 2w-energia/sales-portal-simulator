@@ -5,7 +5,7 @@ import {
   IsBoolean,
   IsArray,
   ValidateNested,
-  ValidateIf,
+  Validate,
   IsIn,
   Min,
   Max,
@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsNumberOrNumberArrayConstraint } from '../../common/validators/number-or-array.validator';
 
 const HORIZON_MONTHS = [36, 60, 84] as const;
 export type HorizonMonths = (typeof HORIZON_MONTHS)[number];
@@ -115,22 +116,14 @@ export class ConsumerUnitDto {
     description:
       'Obrigatório. Demanda ponta (dp_m) em kW: um número (replicado para todos os meses) ou array de horizonMonths valores. Entra em ACR_m e ACL_m (TUSD_p, etc.).',
   })
-  @ValidateIf((o) => typeof o.dp === 'number')
-  @IsNumber()
-  @ValidateIf((o) => Array.isArray(o.dp))
-  @IsArray()
-  @IsNumber({}, { each: true })
+  @Validate(IsNumberOrNumberArrayConstraint)
   dp: number | number[];
 
   @ApiProperty({
     description:
       'Obrigatório. Demanda fora ponta (dfp_m) em kW: um número (replicado) ou array de horizonMonths valores. Entra em ACR_m e ACL_m (TUSD_fp, etc.).',
   })
-  @ValidateIf((o) => typeof o.dfp === 'number')
-  @IsNumber()
-  @ValidateIf((o) => Array.isArray(o.dfp))
-  @IsArray()
-  @IsNumber({}, { each: true })
+  @Validate(IsNumberOrNumberArrayConstraint)
   dfp: number | number[];
 }
 

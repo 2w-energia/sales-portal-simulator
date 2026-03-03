@@ -4,6 +4,8 @@ import { SimulationsService } from './simulations.service';
 import { CreateSimulationDto } from './dto/create-simulation.dto';
 import { SimulationResponseDto } from './dto/simulation-response.dto';
 import { ApiKeyGuard, API_KEY_PAYLOAD_KEY } from '../auth/api-key.guard';
+import { ApiScopesGuard } from '../auth/api-scopes.guard';
+import { Scopes } from '../auth/scopes.decorator';
 import type { RequestWithAuth } from '../auth/auth.types';
 
 /** Example request body for POST /v1/simulations (cp/cfp length must equal horizonMonths) */
@@ -30,11 +32,12 @@ const CREATE_SIMULATION_BODY_EXAMPLE: CreateSimulationDto = {
 @ApiTags('simulations')
 @ApiSecurity('api-key')
 @Controller('v1/simulations')
-@UseGuards(ApiKeyGuard)
+@UseGuards(ApiKeyGuard, ApiScopesGuard)
 export class SimulationsController {
   constructor(private readonly simulationsService: SimulationsService) {}
 
   @Post()
+  @Scopes('simulations:write')
   @ApiOperation({ summary: 'Create a simulation run (month-by-month results)' })
   @ApiHeader({ name: 'Idempotency-Key', required: false, description: 'Optional idempotency key for safe retries' })
   @ApiBody({
@@ -121,6 +124,7 @@ export class SimulationsController {
   @ApiResponse({ status: 201, description: 'Simulation created', type: SimulationResponseDto })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Missing or invalid API key' })
+  @ApiResponse({ status: 403, description: 'Insufficient API key scopes (requires simulations:write)' })
   @ApiResponse({ status: 429, description: 'Too many requests (rate limit)' })
   async create(
     @Body() dto: CreateSimulationDto,
@@ -130,11 +134,13 @@ export class SimulationsController {
   }
 
   @Get(':id')
+  @Scopes('simulations:read')
   @ApiOperation({ summary: 'Get a simulation by ID (if not expired and authorized)' })
   @ApiParam({ name: 'id', description: 'Simulation run UUID', example: '550e8400-e29b-41d4-a716-446655440000' })
   @ApiResponse({ status: 200, description: 'Simulation found', type: SimulationResponseDto })
   @ApiResponse({ status: 404, description: 'Not found or expired' })
   @ApiResponse({ status: 401, description: 'Missing or invalid API key' })
+  @ApiResponse({ status: 403, description: 'Insufficient API key scopes (requires simulations:read)' })
   @ApiResponse({ status: 429, description: 'Too many requests (rate limit)' })
   async getById(@Param('id') id: string, @Req() req: RequestWithAuth): Promise<SimulationResponseDto> {
     const clientId = req[API_KEY_PAYLOAD_KEY].clientId;

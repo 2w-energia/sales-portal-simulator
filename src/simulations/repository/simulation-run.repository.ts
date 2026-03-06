@@ -6,11 +6,23 @@ export interface SimulationRunEntity {
   status: string;
   engineVersion: string;
   requestPayload: unknown;
-  responsePayload: unknown;
+  responsePayload: unknown | null;
   errorPayload: unknown | null;
   expiresAt: Date;
   idempotencyKey: string | null;
+  startedAt: Date | null;
+  finishedAt: Date | null;
   createdAt: Date;
+  updatedAt: Date;
+}
+
+/** Data for updating a simulation run (worker completion). */
+export interface UpdateSimulationRunData {
+  status: string;
+  responsePayload?: unknown;
+  errorPayload?: unknown;
+  startedAt?: Date;
+  finishedAt?: Date;
 }
 
 /** Data required to create a simulation run. */
@@ -20,7 +32,7 @@ export interface CreateSimulationRunData {
   status: string;
   engineVersion: string;
   requestPayload: unknown;
-  responsePayload: unknown;
+  responsePayload?: unknown | null;
   errorPayload?: unknown;
   expiresAt: Date;
   idempotencyKey: string | null;
@@ -36,6 +48,11 @@ export interface SimulationRunTransaction {
 export interface SimulationRunRepository {
   findByIdAndClient(id: string, clientId: string): Promise<SimulationRunEntity | null>;
   runInTransaction<T>(fn: (tx: SimulationRunTransaction) => Promise<T>): Promise<T>;
+  update(
+    id: string,
+    clientId: string,
+    data: UpdateSimulationRunData,
+  ): Promise<void>;
 }
 
 export const SIMULATION_RUN_REPOSITORY = Symbol('SimulationRunRepository');

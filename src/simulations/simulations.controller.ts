@@ -1,8 +1,9 @@
-import { Controller, Post, Get, Param, Body, Req, UseGuards, NotFoundException } from '@nestjs/common';
+import { Controller, Post, Get, Param, Body, Req, UseGuards, NotFoundException, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiSecurity, ApiParam, ApiHeader, ApiBody } from '@nestjs/swagger';
 import { SimulationsService } from './simulations.service';
 import { CreateSimulationDto } from './dto/create-simulation.dto';
-import { SimulationResponseDto } from './dto/simulation-response.dto';
+import { SimulationAcceptedResponseDto } from './dto/simulation-accepted-response.dto';
+import { SimulationQueryResponseDto } from './dto/simulation-query-response.dto';
 import { ApiKeyGuard, API_KEY_PAYLOAD_KEY } from '../auth/api-key.guard';
 import { ApiScopesGuard } from '../auth/api-scopes.guard';
 import { Scopes } from '../auth/scopes.decorator';
@@ -36,9 +37,58 @@ const CREATE_SIMULATION_BODY_EXAMPLE: CreateSimulationDto = {
 export class SimulationsController {
   constructor(private readonly simulationsService: SimulationsService) {}
 
-  @Post()
+  @Post('calculate')
   @Scopes('simulations:write')
-  @ApiOperation({ summary: 'Create a simulation run (month-by-month results)' })
+  @ApiOperation({
+    summary: 'Cálculo direto (sem fila)',
+    description:
+      'Executa o cálculo e retorna na resposta os arrays por mês (results[].months[]) com acr, acl, price, economyValue, commissions. Não persiste e não usa fila. Em caso de erro no engine, retorna valores placeholder por mês.',
+  })
+  @ApiBody({
+    type: CreateSimulationDto,
+    description: 'Corpo igual ao POST /v1/simulations. productId, optionCd, horizonMonths (36|60|84), consumerUnits com cp/cfp de tamanho horizonMonths.',
+  })
+  @ApiResponse({ status: 200, description: 'Resultado com results[].months[] preenchidos (um objeto por mês com valores)', type: SimulationQueryResponseDto })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Missing or invalid API key' })
+  @ApiResponse({ status: 403, description: 'Insufficient API key scopes (requires simulations:write)' })
+  @ApiResponse({ status: 429, description: 'Too many requests (rate limit)' })
+  async calculate(@Body() dto: CreateSimulationDto): Promise<SimulationQueryResponseDto> {
+    return this.simulationsService.calculate(dto);
+  }
+
+  @Post('sync')
+  @Scopes('simulations:write')
+  @ApiOperation({
+    summary: 'Run simulation synchronously (persiste no banco)',
+    description:
+      'Executes the simulation and persists the result. Returns 200 with the full result (results[].months[]). Does not use the queue.',
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: false, description: 'Optional idempotency key for safe retries' })
+  @ApiBody({
+    type: CreateSimulationDto,
+    description: 'Same body as POST /v1/simulations. See below for field details.',
+  })
+  @ApiResponse({ status: 200, description: 'Simulation completed with full results', type: SimulationQueryResponseDto })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Missing or invalid API key' })
+  @ApiResponse({ status: 403, description: 'Insufficient API key scopes (requires simulations:write)' })
+  @ApiResponse({ status: 429, description: 'Too many requests (rate limit)' })
+  async createSync(
+    @Body() dto: CreateSimulationDto,
+    @Req() req: RequestWithAuth,
+  ): Promise<SimulationQueryResponseDto> {
+    return this.simulationsService.createSync(dto, req);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Scopes('simulations:write')
+  @ApiOperation({
+    summary: 'Adicionar à fila (async)',
+    description:
+      'Cria a simulação e adiciona à fila para processamento assíncrono. Retorna 202 com id, status e link. Consulte GET /v1/simulations/:id para obter o resultado depois.',
+  })
   @ApiHeader({ name: 'Idempotency-Key', required: false, description: 'Optional idempotency key for safe retries' })
   @ApiBody({
     type: CreateSimulationDto,
@@ -121,7 +171,7 @@ export class SimulationsController {
       },
     },
   })
-  @ApiResponse({ status: 201, description: 'Simulation created', type: SimulationResponseDto })
+  @ApiResponse({ status: 202, description: 'Simulation accepted and queued (async)', type: SimulationAcceptedResponseDto })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Missing or invalid API key' })
   @ApiResponse({ status: 403, description: 'Insufficient API key scopes (requires simulations:write)' })
@@ -129,7 +179,7 @@ export class SimulationsController {
   async create(
     @Body() dto: CreateSimulationDto,
     @Req() req: RequestWithAuth,
-  ): Promise<SimulationResponseDto> {
+  ): Promise<SimulationAcceptedResponseDto> {
     return this.simulationsService.create(dto, req);
   }
 
@@ -137,12 +187,12 @@ export class SimulationsController {
   @Scopes('simulations:read')
   @ApiOperation({ summary: 'Get a simulation by ID (if not expired and authorized)' })
   @ApiParam({ name: 'id', description: 'Simulation run UUID', example: '550e8400-e29b-41d4-a716-446655440000' })
-  @ApiResponse({ status: 200, description: 'Simulation found', type: SimulationResponseDto })
+  @ApiResponse({ status: 200, description: 'Simulation found', type: SimulationQueryResponseDto })
   @ApiResponse({ status: 404, description: 'Not found or expired' })
   @ApiResponse({ status: 401, description: 'Missing or invalid API key' })
   @ApiResponse({ status: 403, description: 'Insufficient API key scopes (requires simulations:read)' })
   @ApiResponse({ status: 429, description: 'Too many requests (rate limit)' })
-  async getById(@Param('id') id: string, @Req() req: RequestWithAuth): Promise<SimulationResponseDto> {
+  async getById(@Param('id') id: string, @Req() req: RequestWithAuth): Promise<SimulationQueryResponseDto> {
     const clientId = req[API_KEY_PAYLOAD_KEY].clientId;
     const result = await this.simulationsService.findById(id, clientId);
     if (!result) throw new NotFoundException('Simulation not found or expired');

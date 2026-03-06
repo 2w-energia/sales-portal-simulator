@@ -46,8 +46,11 @@ export class SimulationResponseDto {
   @ApiProperty({ format: 'uuid', description: 'Simulation run ID' })
   id: string;
 
-  @ApiProperty({ enum: ['SUCCESS', 'FAILED'], description: 'Run status' })
-  status: 'SUCCESS' | 'FAILED';
+  @ApiProperty({
+    enum: ['RECEIVED', 'QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED'],
+    description: 'Execution status',
+  })
+  status: 'RECEIVED' | 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
 
   @ApiProperty({ description: 'Engine version that produced the result' })
   engineVersion: string;

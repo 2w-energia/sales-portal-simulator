@@ -8,7 +8,18 @@ function hashKey(plainKey: string, pepper: string): string {
   return createHmac('sha256', pepper).update(plainKey).digest('hex');
 }
 
-const prisma = new PrismaClient();
+// Ao rodar local (npx prisma db seed), .env pode ter localhost:5432; o Postgres do compose está em 5434
+function getDatasourceUrl(): string {
+  const url = process.env.DATABASE_URL ?? '';
+  if (url.includes('@localhost:5432/') || url.includes('@127.0.0.1:5432/')) {
+    return url.replace(/:5432\//, ':5434/');
+  }
+  return url;
+}
+
+const prisma = new PrismaClient({
+  datasourceUrl: getDatasourceUrl() || undefined,
+});
 
 async function main() {
   const pepper = process.env.API_KEY_PEPPER || 'dev-pepper';
@@ -28,13 +39,14 @@ async function main() {
 
   await prisma.apiKey.upsert({
     where: { id: '00000000-0000-0000-0000-000000000002' },
-    update: { keyHash, prefix },
+    update: { keyHash, prefix, scopes: ['simulations:read', 'simulations:write', 'webhooks:read', 'webhooks:write'] },
     create: {
       id: '00000000-0000-0000-0000-000000000002',
       clientId: client.id,
       name: 'Dev API Key',
       prefix,
       keyHash,
+      scopes: ['simulations:read', 'simulations:write', 'webhooks:read', 'webhooks:write'],
       isActive: true,
     },
   });

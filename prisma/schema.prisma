@@ -8,13 +8,14 @@ datasource db {
 }
 
 model ApiClient {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  apiKeys   ApiKey[]
-  simulationRuns SimulationRun[]
+  id                  String                @id @default(uuid()) @db.Uuid
+  name                String
+  isActive            Boolean               @default(true) @map("is_active")
+  createdAt           DateTime              @default(now()) @map("created_at")
+  updatedAt           DateTime              @updatedAt @map("updated_at")
+  apiKeys             ApiKey[]
+  simulationRuns      SimulationRun[]
+  webhookSubscriptions WebhookSubscription[]
 
   @@map("api_clients")
 }
@@ -39,23 +40,96 @@ model ApiKey {
   @@map("api_keys")
 }
 
+// Status da simulação: RECEIVED | QUEUED | PROCESSING | COMPLETED | FAILED (legado: SUCCESS = COMPLETED)
 model SimulationRun {
-  id              String   @id @default(uuid()) @db.Uuid
-  clientId        String   @map("client_id") @db.Uuid
+  id              String    @id @default(uuid()) @db.Uuid
+  clientId        String    @map("client_id") @db.Uuid
   client          ApiClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  apiKeyId        String?  @map("api_key_id") @db.Uuid
-  apiKey          ApiKey?  @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
-  status          String   // SUCCESS | FAILED
-  engineVersion   String   @map("engine_version")
-  requestPayload  Json     @map("request_payload")
-  responsePayload Json?    @map("response_payload")
-  errorPayload    Json?    @map("error_payload")
-  expiresAt       DateTime @map("expires_at")
-  idempotencyKey  String?  @unique @map("idempotency_key")
-  createdAt       DateTime @default(now()) @map("created_at")
+  apiKeyId        String?   @map("api_key_id") @db.Uuid
+  apiKey          ApiKey?   @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  status          String    // RECEIVED | QUEUED | PROCESSING | COMPLETED | FAILED (SUCCESS legado)
+  engineVersion   String    @map("engine_version")
+  requestPayload  Json      @map("request_payload")
+  responsePayload Json?     @map("response_payload")
+  errorPayload    Json?     @map("error_payload")
+  expiresAt       DateTime  @map("expires_at")
+  idempotencyKey  String?   @unique @map("idempotency_key")
+  startedAt       DateTime? @map("started_at")
+  finishedAt      DateTime? @map("finished_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  statusHistory   SimulationStatusHistory[]
+  events          SimulationEvent[]
+  webhookAttempts WebhookDeliveryAttempt[]
 
   @@index([expiresAt])
   @@index([clientId, createdAt])
   @@index([idempotencyKey])
+  @@index([status])
   @@map("simulation_runs")
+}
+
+model SimulationStatusHistory {
+  id        String        @id @default(uuid()) @db.Uuid
+  runId     String        @map("run_id") @db.Uuid
+  run       SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  status    String
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  @@index([runId])
+  @@map("simulation_status_history")
+}
+
+model SimulationEvent {
+  id        String        @id @default(uuid()) @db.Uuid
+  runId     String        @map("run_id") @db.Uuid
+  run       SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  eventName String        @map("event_name")
+  payload   Json?
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  @@index([runId])
+  @@index([eventName])
+  @@map("simulation_events")
+}
+
+model WebhookSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  client    ApiClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  targetUrl String   @map("target_url")
+  secret    String   // usado para assinatura HMAC; não retornar em texto puro na API
+  events    String[] @default([]) // simulation.created, simulation.queued, etc.
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  deliveryAttempts WebhookDeliveryAttempt[]
+
+  @@index([clientId])
+  @@map("webhook_subscriptions")
+}
+
+model WebhookDeliveryAttempt {
+  id             String              @id @default(uuid()) @db.Uuid
+  webhookId      String              @map("webhook_id") @db.Uuid
+  webhook        WebhookSubscription @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  simulationId   String?             @map("simulation_id") @db.Uuid
+  simulation     SimulationRun?      @relation(fields: [simulationId], references: [id], onDelete: SetNull)
+  eventName      String              @map("event_name")
+  payload        Json
+  responseStatus Int?                @map("response_status")
+  responseBody   String?             @map("response_body") @db.Text
+  attemptNumber  Int                 @map("attempt_number")
+  deliveredAt    DateTime?           @map("delivered_at")
+  failedAt       DateTime?           @map("failed_at")
+  nextRetryAt    DateTime?           @map("next_retry_at")
+  status         String              // pending | delivered | failed
+  createdAt      DateTime            @default(now()) @map("created_at")
+
+  @@index([webhookId])
+  @@index([simulationId])
+  @@index([status, nextRetryAt])
+  @@map("webhook_delivery_attempts")
 }

@@ -8,6 +8,7 @@ export function buildSwaggerDocument() {
     )
     .setVersion('1.0')
     .addApiKey({ type: 'apiKey', name: 'X-API-Key', in: 'header', description: 'API key (required)' }, 'api-key')
+    .addTag('clients', 'Client registration and API key issuance')
     .addTag('simulations', 'Create and retrieve simulation runs (month-by-month results)')
     .addTag('health', 'Liveness and readiness')
     .build();

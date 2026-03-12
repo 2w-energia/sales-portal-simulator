@@ -16,18 +16,18 @@ const baseContext: EngineContext = {
   encargosP: 0,
   encargosFp: 0,
   genCost: 0,
-  outrosM: 10,
+  outrosM: 0,
   discountRate: 0,
 };
 
 describe('computePrice', () => {
-  it('computes price = ((ACR*(1-d) - ACL - Outros) / C_loss) * (1-ICMS)', () => {
+  it('computes price = Receita_m / C_loss_m with Receita_m = ACR_m*(1-d)', () => {
     const acr = [1000];
     const acl = [700];
     const cLoss = [100];
     const result = computePrice(acr, acl, cLoss, baseContext);
-    const num = 1000 * 0.9 - 700 - 10;
-    const expected = (num / 100) * 0.82;
+    const receita = 1000 * 0.9;
+    const expected = receita / 100;
     expect(result[0]).toBeCloseTo(expected, 10);
   });
 

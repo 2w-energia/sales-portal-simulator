@@ -108,5 +108,6 @@ Documentação da implementação do engine de simulação (branch `feature/engi
 - [CODEMAP.md](CODEMAP.md) — estrutura do projeto e engine.
 - [ENGINE-PERFORMANCE.md](ENGINE-PERFORMANCE.md) — modos, política numérica, limites, checklist.
 - [CONTRACT.md](CONTRACT.md) — contrato da API.
-- [calcs/formulas_final.md](calcs/formulas_final.md) — fórmulas matemáticas.
-- [calcs/formulas_organizacao.md](calcs/formulas_organizacao.md) — organização em camadas e performance.
+- [calcs/01-formulas-calculo-final.md](calcs/01-formulas-calculo-final.md) — fórmulas matemáticas oficiais (fonte da verdade).
+- [calcs/02-formulas-evolucao-projeto.md](calcs/02-formulas-evolucao-projeto.md) — histórico e motivação dos ajustes.
+- [calcs/03-formulas-explicacao-ceo.md](calcs/03-formulas-explicacao-ceo.md) — explicação de negócio.

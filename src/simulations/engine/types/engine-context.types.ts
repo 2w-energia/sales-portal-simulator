@@ -27,10 +27,16 @@ export interface EngineContext {
   tusdEncP: number;
   /** TUSD encargo fora ponta. Se não informado, usa tusdFp. */
   tusdEncFp: number;
-  /** Encargos/bandeiras ponta (ACR). */
-  encargosP: number;
-  /** Encargos fora ponta. */
-  encargosFp: number;
+  /**
+   * Encargos ESS/EER no ACL (P_encargos, R$/MWh).
+   * Usado em Encargos_m = C_loss_m * pEncargos (docs/calcs/01-formulas-calculo-final.md §4.3).
+   */
+  pEncargos: number;
+  /**
+   * Preço de compra de energia no mercado livre (P_mercado, R$/MWh).
+   * Usado em Energia_m = C_loss_m * pMercado (docs/calcs/01-formulas-calculo-final.md §4.4).
+   */
+  pMercado: number;
   /** Custo geração própria por mês (ACR_m). Valor único aplicado a todos os meses; para valor por mês usar array no input. */
   genCost: number;
   /** Outros custos no preço fixo (por mês ou constante). */
@@ -52,8 +58,8 @@ export const DEFAULT_ENGINE_CONTEXT: EngineContext = {
   teFp: 0,
   tusdEncP: 0,
   tusdEncFp: 0,
-  encargosP: 0,
-  encargosFp: 0,
+  pEncargos: 0,
+  pMercado: 0,
   genCost: 0,
   outrosM: 0,
   discountRate: 0,
@@ -71,8 +77,8 @@ const CONFIG_KEY_MAP: Record<string, keyof EngineContext> = {
   TE_FP: 'teFp',
   TUSD_ENC_P: 'tusdEncP',
   TUSD_ENC_FP: 'tusdEncFp',
-  ENCARGOS_P: 'encargosP',
-  ENCARGOS_FP: 'encargosFp',
+  P_ENCARGOS: 'pEncargos',
+  P_MERCADO: 'pMercado',
   GEN_COST: 'genCost',
   OUTROS_M: 'outrosM',
   DISCOUNT_RATE: 'discountRate',

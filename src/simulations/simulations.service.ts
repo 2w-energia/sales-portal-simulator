@@ -5,7 +5,8 @@ import type { SimulationQueryResponseDto } from './dto/simulation-query-response
 import { API_KEY_PAYLOAD_KEY, type RequestWithAuth } from '../auth/auth.types';
 import type { SimulationEngine } from './engine/simulation-engine.port';
 import { SIMULATION_ENGINE } from './engine/simulation-engine.port';
-import type { EngineInput, SimulationMatrix, UcResult } from './engine/types/matrix.types';
+import { buildEngineInput, serializeMatrix } from './engine/helpers/engine-input.helpers';
+import type { UcResult } from './engine/types/matrix.types';
 import type {
   SimulationRunRepository,
   CreateSimulationRunData,
@@ -80,7 +81,7 @@ export class SimulationsService {
 
     const requestPayload = dto as unknown as Record<string, unknown>;
     const engineVersion = this.engine.getVersion();
-    const input = this.buildEngineInput(requestPayload);
+    const input = buildEngineInput(requestPayload);
     const output = this.engine.run(input);
 
     const responsePayload: SimulationQueryResponseDto = {
@@ -92,7 +93,7 @@ export class SimulationsService {
       expiresAt: expiresAt.toISOString(),
       results: output.results,
       ...(input.includeMatrix && output.matrix
-        ? { matrix: this.serializeMatrix(output.matrix) }
+        ? { matrix: serializeMatrix(output.matrix) }
         : {}),
     };
 
@@ -118,7 +119,7 @@ export class SimulationsService {
       expiresAt: run.expiresAt.toISOString(),
       results: output.results,
       ...(input.includeMatrix && output.matrix
-        ? { matrix: this.serializeMatrix(output.matrix) }
+        ? { matrix: serializeMatrix(output.matrix) }
         : {}),
     };
   }
@@ -139,11 +140,11 @@ export class SimulationsService {
     let engineVersion = this.engine.getVersion();
 
     try {
-      const input = this.buildEngineInput(dto as unknown as Record<string, unknown>);
+      const input = buildEngineInput(dto as unknown as Record<string, unknown>);
       const output = this.engine.run(input);
       results = output.results;
       if (input.includeMatrix && output.matrix) {
-        matrix = this.serializeMatrix(output.matrix);
+        matrix = serializeMatrix(output.matrix);
       }
     } catch {
       results = buildPlaceholderResults(horizonMonths, dto.consumerUnits);
@@ -307,36 +308,4 @@ export class SimulationsService {
     };
   }
 
-  private buildEngineInput(payload: Record<string, unknown>): EngineInput {
-    const consumerUnits = (payload.consumerUnits as Array<Record<string, unknown>>) ?? [];
-    return {
-      horizonMonths: payload.horizonMonths as number,
-      productId: payload.productId as string,
-      optionCd: payload.optionCd as string,
-      energyType: payload.energyType as string | undefined,
-      includeMatrix: payload.includeMatrix as boolean | undefined,
-      simulationConfigs: payload.simulationConfigs as EngineInput['simulationConfigs'],
-      consumerUnits: consumerUnits.map((uc) => ({
-        ucId: uc.ucId as string,
-        state: uc.state as string,
-        categoryCd: uc.categoryCd as string,
-        cp: uc.cp as number[],
-        cfp: uc.cfp as number[],
-        dp: uc.dp as number | number[],
-        dfp: uc.dfp as number | number[],
-      })),
-    };
-  }
-
-  private serializeMatrix(matrix: SimulationMatrix): Record<string, Record<number, string>> {
-    const out: Record<string, Record<number, string>> = {};
-    for (const [expr, monthValues] of Object.entries(matrix)) {
-      if (!monthValues) continue;
-      out[expr] = {};
-      for (const [mi, v] of Object.entries(monthValues)) {
-        out[expr][Number(mi)] = (v as { toString?: () => string }).toString?.() ?? String(v);
-      }
-    }
-    return out;
-  }
 }

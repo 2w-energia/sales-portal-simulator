@@ -1,7 +1,14 @@
 /**
  * ACL_m = custo no mercado livre (mês m).
- * EXP_m, divisor, ACL_base,m, Sub_PIS,m, Sub_ICMS,m, ACL_m.
- * @see docs/calcs/formulas_final.md §5
+ * Fórmula oficial (docs/calcs/01-formulas-calculo-final.md §4):
+ *
+ *   1. EXP_m (custo da rede)
+ *   2. Divisor e ACL_base,m
+ *   3. Subvenções fiscais (Sub_PIS,m, Sub_ICMS,m)
+ *   4. Encargos_m = C_loss_m * P_encargos
+ *   5. Energia_m = C_loss_m * P_mercado
+ *
+ *   ACL_m = ACL_base,m + Sub_PIS,m + Sub_ICMS,m + Encargos_m + Energia_m
  */
 
 import type { EngineContext } from '../types/engine-context.types';
@@ -11,11 +18,12 @@ export function computeAcl(
   cfp: number[],
   dp: number[],
   dfp: number[],
+  cLoss: number[],
   ctx: EngineContext,
 ): number[] {
   const N = cp.length;
   const out = new Array<number>(N);
-  const { icms, cofins, incentivo, tusdP, tusdFp, tusdEncP, tusdEncFp } = ctx;
+  const { icms, cofins, incentivo, tusdP, tusdFp, tusdEncP, tusdEncFp, pEncargos, pMercado } = ctx;
 
   // Divisor = (1 - ICMS) - COFINS * (1 - ICMS)
   const oneMinusIcms = 1 - icms;
@@ -39,7 +47,11 @@ export function computeAcl(
     const denomIcms = 1 - icms - cofins * oneMinusIcms;
     const subIcms = denomIcms !== 0 ? (dpTusd * incentivo) / denomIcms * icms : 0;
 
-    out[m] = aclBase + subPis + subIcms;
+    const cLossM = cLoss[m] ?? 0;
+    const encargosM = cLossM * pEncargos;
+    const energiaM = cLossM * pMercado;
+
+    out[m] = aclBase + subPis + subIcms + encargosM + energiaM;
   }
   return out;
 }

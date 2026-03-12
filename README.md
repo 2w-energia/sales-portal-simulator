@@ -11,6 +11,7 @@ Esta API permite:
 - **Simular contratos de energia** com base em consumo (ponta/fora ponta), demanda, tarifas e horizonte (3, 5 ou 7 anos).
 - **Retornar resultados mês a mês** (ACR, ACL, economia, desconto, preço, comissões, etc.) para cada unidade consumidora.
 - **Persistir** cada request e response com **TTL** (tempo de vida), status e versão do engine.
+- **Fluxo assíncrono** (em evolução): registro da simulação, fila, worker e **webhooks** para notificação de mudança de status (RECEIVED → QUEUED → PROCESSING → COMPLETED/FAILED).
 - **Autenticar** via API Key (`X-API-Key`) e opcionalmente usar **Idempotency-Key** para evitar duplicidade.
 
 Ela substitui um simulador anterior em Java, expondo o cálculo como serviço HTTP com documentação OpenAPI e stack NestJS + Prisma + PostgreSQL.
@@ -92,10 +93,12 @@ Resposta esperada: `{ "status": "ok", "database": "connected" }`.
 
 ### Contrato da API
 
-- **POST /v1/simulations** — Cria uma simulação; body com `productId`, `optionCd`, `horizonMonths` (36 | 60 | 84), `consumerUnits` (com `cp`, `cfp`, `dp`, `dfp`, etc.). Retorna `id`, `status`, `engineVersion`, `results[]` com `months[]` por UC (acr, acl, price, discount, economy, commissions, etc.).
-- **GET /v1/simulations/:id** — Retorna o resultado persistido da simulação, se não expirado e autorizado pela API key.
+- **POST /v1/clients/register** — Registra um cliente, gera uma API key e retorna os dados básicos (id, name, apiKey prefix, isActive). Ideal para onboarding automatizado.
+- **POST /v1/simulations** — Cria uma simulação; body com `productId`, `optionCd`, `horizonMonths` (36 | 60 | 84), `consumerUnits` (com `cp`, `cfp`, `dp`, `dfp`, etc.). Retorna `id`, `status`, `engineVersion`, `results[]` com `months[]` por UC (acr, acl, price, discount, economy, commissions, etc.). No fluxo assíncrono pode retornar **202 Accepted** com dados mínimos para consulta posterior.
+- **GET /v1/simulations/:id** — Retorna o resultado persistido da simulação (ou o status atual se ainda em processamento), se não expirado e autorizado pela API key.
+- **(em evolução) Webhooks de simulação** — Inscrição de URLs para receber eventos de mudança de status da simulação (`simulation.created`, `simulation.queued`, `simulation.processing`, `simulation.completed`, `simulation.failed`) com assinatura HMAC.
 
-Detalhes dos campos de request/response estão em **`docs/CONTRACT.md`**.
+Detalhes dos campos de request/response estão em **`docs/CONTRACT.md`**. O modelo de dados (status assíncrono, histórico, webhooks e entregas) está descrito em **`docs/CODEMAP.md`**.
 
 ---
 
@@ -107,7 +110,7 @@ A pasta **`docs/`** concentra a documentação do projeto:
 |-----------|----------|
 | **CONTRACT.md** | Contrato da API: autenticação, payloads de POST/GET, formatos de resposta. |
 | **SETUP.md** | Guia completo de setup: variáveis de ambiente, Docker vs local, seed, testes com curl e Swagger, scripts úteis. |
-| **CODEMAP.md** | Mapa do código: stack, estrutura de pastas, conceitos (SimulationRun, Expression Engine), banco e índices, Docker e AWS. |
+| **CODEMAP.md** | Mapa do código: stack, estrutura de pastas, conceitos (SimulationRun, status assíncrono, webhooks), banco (incl. webhook_subscriptions, webhook_delivery_attempts), Docker e AWS. |
 | **Fórmulas do Simulador** | Regras de cálculo: ACR, ACL, economia, desconto, preço, receita, margem, fluxo de caixa, VPL/TIR, agregação de UCs. |
 | **BEST-PRACTICES-CHECKLIST.md** | Checklist de boas práticas (arquitetura, validação, segurança, observabilidade). |
 

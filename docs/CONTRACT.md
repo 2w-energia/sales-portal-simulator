@@ -7,7 +7,7 @@ Contrato alinhado com a documentação OpenAPI (Swagger) em `/api`.
 - Optional: Idempotency-Key: <string>
 
 ## POST /v1/simulations
-Creates a simulation run and returns MONTH-BY-MONTH results.
+Creates a simulation run. Pode retornar resultado completo (200) ou, no fluxo assíncrono, **202 Accepted** com dados mínimos (id, status, horizonMonths, engineVersion, createdAt, expiresAt) para consulta posterior via GET.
 
 ### Request
 - productId: string
@@ -34,7 +34,7 @@ Creates a simulation run and returns MONTH-BY-MONTH results.
 
 ### Response
 - id: uuid
-- status: SUCCESS|FAILED
+- status: SUCCESS|FAILED (resultado final); no fluxo assíncrono também RECEIVED|QUEUED|PROCESSING até COMPLETED|FAILED
 - engineVersion: string
 - horizonMonths: number
 - expiresAt: iso date
@@ -62,7 +62,13 @@ Creates a simulation run and returns MONTH-BY-MONTH results.
 - matrix: optional (present when includeMatrix was true; ExpressionEnum => { monthIndex: value })
 
 ## GET /v1/simulations/:id
-Returns persisted responsePayload if not expired and authorized.
+Returns persisted simulation: status atual (RECEIVED, QUEUED, PROCESSING, COMPLETED, FAILED), responsePayload quando COMPLETED, errorPayload quando FAILED. Exige autorização por API key e não expirado (expiresAt).
+
+## Webhooks (modelo de dados e eventos)
+
+Eventos de simulação para disparo de webhook (quando implementado): `simulation.created`, `simulation.queued`, `simulation.processing`, `simulation.completed`, `simulation.failed`.
+
+Endpoints de gestão de webhooks (quando implementados): POST/GET/PATCH/DELETE `/v1/webhooks` — inscrições por cliente (targetUrl, events[], secret), com tentativas de entrega e retry registradas. Ver CODEMAP.md para tabelas `webhook_subscriptions` e `webhook_delivery_attempts`.
 
 ## Respostas de erro (Swagger)
 - 400: Validation error

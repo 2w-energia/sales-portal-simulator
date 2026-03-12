@@ -1,7 +1,7 @@
 /**
  * Economia_m = ACR_m - ACL_m.
  * Economia_cliente,m = d * ACR_m (economia monetária do cliente com desconto).
- * @see docs/calcs/formulas_final.md §6, §7
+ * @see docs/calcs/01-formulas-calculo-final.md §5, §6
  */
 
 export function computeEconomy(acr: number[], acl: number[]): number[] {

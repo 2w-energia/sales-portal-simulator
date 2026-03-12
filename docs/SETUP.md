@@ -68,7 +68,7 @@ npx prisma generate
 docker-compose up -d postgres
 ```
 
-3. Aplicar migrações:
+3. Aplicar migrações (init + status assíncrono e webhooks):
 
 ```bash
 npx prisma migrate deploy

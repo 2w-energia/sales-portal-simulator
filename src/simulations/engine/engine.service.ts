@@ -52,7 +52,7 @@ export class EngineService implements SimulationEngine {
       const C = consumptionTotal(cp, cfp);
       const cLoss = consumptionWithLoss(C, ctx.lossFactor);
       const acr = computeAcr(cp, cfp, dp, dfp, ctx);
-      const acl = computeAcl(cp, cfp, dp, dfp, ctx);
+      const acl = computeAcl(cp, cfp, dp, dfp, cLoss, ctx);
       const economy = computeEconomy(acr, acl);
       const price = computePrice(acr, acl, cLoss, ctx);
       const commissionTotalArr = computeCommissionTotal(economy);

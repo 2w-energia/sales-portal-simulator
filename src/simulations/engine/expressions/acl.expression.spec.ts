@@ -14,8 +14,8 @@ const baseContext: EngineContext = {
   teFp: 0,
   tusdEncP: 50,
   tusdEncFp: 40,
-  encargosP: 0,
-  encargosFp: 0,
+  pEncargos: 0,
+  pMercado: 0,
   genCost: 0,
   outrosM: 0,
   discountRate: 0,
@@ -26,7 +26,15 @@ describe('computeAcl', () => {
     const fx = readJsonFixture<{
       ctx: Pick<
         EngineContext,
-        'icms' | 'cofins' | 'incentivo' | 'tusdP' | 'tusdFp' | 'tusdEncP' | 'tusdEncFp'
+        | 'icms'
+        | 'cofins'
+        | 'incentivo'
+        | 'tusdP'
+        | 'tusdFp'
+        | 'tusdEncP'
+        | 'tusdEncFp'
+        | 'pEncargos'
+        | 'pMercado'
       >;
       cp: number[];
       cfp: number[];
@@ -39,7 +47,8 @@ describe('computeAcl', () => {
       ...baseContext,
       ...fx.ctx,
     };
-    const result = computeAcl(fx.cp, fx.cfp, fx.dp, fx.dfp, ctx);
+    const cLoss = fx.cp.map((v, i) => v + fx.cfp[i]); // dummy C_loss just for shape; valores esperados já consideram ACL_base + subvenções
+    const result = computeAcl(fx.cp, fx.cfp, fx.dp, fx.dfp, cLoss, ctx);
     expect(result).toHaveLength(fx.expectedAcl.length);
     for (let i = 0; i < fx.expectedAcl.length; i++) {
       expect(result[i]).toBeCloseTo(fx.expectedAcl[i], 10);
@@ -50,7 +59,15 @@ describe('computeAcl', () => {
     const fx = readJsonFixture<{
       ctx: Pick<
         EngineContext,
-        'icms' | 'cofins' | 'incentivo' | 'tusdP' | 'tusdFp' | 'tusdEncP' | 'tusdEncFp'
+        | 'icms'
+        | 'cofins'
+        | 'incentivo'
+        | 'tusdP'
+        | 'tusdFp'
+        | 'tusdEncP'
+        | 'tusdEncFp'
+        | 'pEncargos'
+        | 'pMercado'
       >;
       cp: number[];
       cfp: number[];
@@ -63,7 +80,8 @@ describe('computeAcl', () => {
       ...baseContext,
       ...fx.ctx,
     };
-    const result = computeAcl(fx.cp, fx.cfp, fx.dp, fx.dfp, ctx);
+    const cLoss = fx.cp.map((v, i) => v + fx.cfp[i]);
+    const result = computeAcl(fx.cp, fx.cfp, fx.dp, fx.dfp, cLoss, ctx);
     expect(result).toHaveLength(fx.expectedAcl.length);
     for (let i = 0; i < fx.expectedAcl.length; i++) {
       expect(result[i]).toBeCloseTo(fx.expectedAcl[i], 10);
@@ -74,7 +92,15 @@ describe('computeAcl', () => {
     const fx = readJsonFixture<{
       ctx: Pick<
         EngineContext,
-        'icms' | 'cofins' | 'incentivo' | 'tusdP' | 'tusdFp' | 'tusdEncP' | 'tusdEncFp'
+        | 'icms'
+        | 'cofins'
+        | 'incentivo'
+        | 'tusdP'
+        | 'tusdFp'
+        | 'tusdEncP'
+        | 'tusdEncFp'
+        | 'pEncargos'
+        | 'pMercado'
       >;
       cp: number[];
       cfp: number[];
@@ -87,7 +113,8 @@ describe('computeAcl', () => {
       ...baseContext,
       ...fx.ctx,
     };
-    const result = computeAcl(fx.cp, fx.cfp, fx.dp, fx.dfp, ctx);
+    const cLoss = fx.cp.map((v, i) => v + fx.cfp[i]);
+    const result = computeAcl(fx.cp, fx.cfp, fx.dp, fx.dfp, cLoss, ctx);
     expect(result).toHaveLength(fx.expectedAcl.length);
     for (let i = 0; i < fx.expectedAcl.length; i++) {
       expect(result[i]).toBeCloseTo(fx.expectedAcl[i], 10);
@@ -99,7 +126,8 @@ describe('computeAcl', () => {
     const cfp = [1, 1, 1];
     const dp = [10, 10, 10];
     const dfp = [5, 5, 5];
-    const result = computeAcl(cp, cfp, dp, dfp, baseContext);
+    const cLoss = cp.map((v, i) => v + cfp[i]);
+    const result = computeAcl(cp, cfp, dp, dfp, cLoss, baseContext);
     expect(result).toHaveLength(3);
   });
 
@@ -109,13 +137,15 @@ describe('computeAcl', () => {
     const cfp = [50];
     const dp = [10];
     const dfp = [5];
-    const result = computeAcl(cp, cfp, dp, dfp, ctx);
+    const cLoss = cp.map((v, i) => v + cfp[i]);
+    const result = computeAcl(cp, cfp, dp, dfp, cLoss, ctx);
     expect(result[0]).toBeGreaterThanOrEqual(0);
     expect(Number.isFinite(result[0])).toBe(true);
   });
 
   it('does not produce NaN when divisor is safe', () => {
-    const result = computeAcl([100], [50], [10], [5], baseContext);
+    const cLoss = [150];
+    const result = computeAcl([100], [50], [10], [5], cLoss, baseContext);
     expect(Number.isNaN(result[0])).toBe(false);
     expect(Number.isFinite(result[0])).toBe(true);
   });

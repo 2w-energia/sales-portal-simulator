@@ -35,7 +35,7 @@ services:
       context: .
       target: development
     ports:
-      - "3002:3000"
+      - "3003:3000"
     environment:
       NODE_ENV: development
       PORT: 3000

@@ -4,7 +4,7 @@ import { Job } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SimulationEngine } from '../simulations/engine/simulation-engine.port';
 import { SIMULATION_ENGINE } from '../simulations/engine/simulation-engine.port';
-import type { EngineInput, SimulationMatrix } from '../simulations/engine/types/matrix.types';
+import { buildEngineInput, serializeMatrix } from '../simulations/engine/helpers/engine-input.helpers';
 import { validateHorizonAndArrays } from '../simulations/validators/simulation-input.validator';
 import type { CreateSimulationDto } from '../simulations/dto/create-simulation.dto';
 import { SIMULATIONS_QUEUE_NAME } from './queue.constants';
@@ -70,7 +70,7 @@ export class SimulationsProcessor extends WorkerHost {
     try {
       const payload = run.requestPayload as Record<string, unknown>;
       validateHorizonAndArrays(payload as unknown as CreateSimulationDto);
-      const input = this.buildEngineInput(payload);
+      const input = buildEngineInput(payload);
       const output = this.engine.run(input);
 
       const responsePayload: SimulationQueryResponseDto = {
@@ -82,7 +82,7 @@ export class SimulationsProcessor extends WorkerHost {
         expiresAt: run.expiresAt.toISOString(),
         results: output.results,
         ...(input.includeMatrix && output.matrix
-          ? { matrix: this.serializeMatrix(output.matrix) }
+          ? { matrix: serializeMatrix(output.matrix) }
           : {}),
       };
 
@@ -166,39 +166,6 @@ export class SimulationsProcessor extends WorkerHost {
       });
       throw err;
     }
-  }
-
-  private buildEngineInput(payload: Record<string, unknown>): EngineInput {
-    const consumerUnits = (payload.consumerUnits as Array<Record<string, unknown>>) ?? [];
-    return {
-      horizonMonths: payload.horizonMonths as number,
-      productId: payload.productId as string,
-      optionCd: payload.optionCd as string,
-      energyType: payload.energyType as string | undefined,
-      includeMatrix: payload.includeMatrix as boolean | undefined,
-      simulationConfigs: payload.simulationConfigs as EngineInput['simulationConfigs'],
-      consumerUnits: consumerUnits.map((uc) => ({
-        ucId: uc.ucId as string,
-        state: uc.state as string,
-        categoryCd: uc.categoryCd as string,
-        cp: uc.cp as number[],
-        cfp: uc.cfp as number[],
-        dp: uc.dp as number | number[],
-        dfp: uc.dfp as number | number[],
-      })),
-    };
-  }
-
-  private serializeMatrix(matrix: SimulationMatrix): Record<string, Record<number, string>> {
-    const out: Record<string, Record<number, string>> = {};
-    for (const [expr, monthValues] of Object.entries(matrix)) {
-      if (!monthValues) continue;
-      out[expr] = {};
-      for (const [mi, v] of Object.entries(monthValues)) {
-        out[expr][Number(mi)] = (v as { toString?: () => string }).toString?.() ?? String(v);
-      }
-    }
-    return out;
   }
 
   private async recordStatusHistory(

@@ -106,10 +106,10 @@ src/
 ### expressions/
 
 - **consumption.ts:** C_m, C_loss_m (vetorizado).
-- **acr.expression.ts:** ACR_m (mercado cativo).
-- **acl.expression.ts:** ACL_m (EXP_m, divisor, subvenções, mercado livre).
-- **economy.expression.ts:** Economia_m = ACR − ACL; desconto para exibição.
-- **price.expression.ts:** Preco_m (preço fixo).
+- **acr.expression.ts:** ACR_m (mercado cativo) conforme `docs/calcs/01-formulas-calculo-final.md` §3.
+- **acl.expression.ts:** ACL_m (EXP_m, divisor, subvenções, encargos ESS/EER e energia de mercado) conforme `docs/calcs/01-formulas-calculo-final.md` §4.
+- **economy.expression.ts:** Economia_m = ACR − ACL e economia do cliente conforme `docs/calcs/01-formulas-calculo-final.md` §5–6.
+- **price.expression.ts:** Preco_m (preço médio = Receita_m / C_loss_m) conforme `docs/calcs/01-formulas-calculo-final.md` §7 e `docs/calcs/03-formulas-explicacao-ceo.md` §6.
 - **commission.expression.ts:** comissão total/partner/closer sobre economia.
 - Cálculos em `number[]`; saída em string via `helpers/rounding.ts`.
 
@@ -122,12 +122,14 @@ src/
 ---
 
 ## Key Concepts (Domain)
-- SimulationRun:
-  - stores requestPayload/responsePayload (JSON)
-  - expiresAt defines TTL
-  - status SUCCESS/FAILED
-  - engineVersion for evolution
-- Expression Engine:
+- **SimulationRun** (simulação):
+  - Armazena requestPayload/responsePayload (JSON); expiresAt define TTL.
+  - **Status** (fluxo assíncrono): `RECEIVED` → `QUEUED` → `PROCESSING` → `COMPLETED` ou `FAILED`. Legado: `SUCCESS` equivale a concluído com sucesso.
+  - Campos de tempo: createdAt, updatedAt, startedAt (início do processamento), finishedAt (término).
+  - engineVersion para evolução; idempotencyKey para idempotência do POST.
+  - Histórico de status em `SimulationStatusHistory`; eventos em `SimulationEvent` (para auditoria e webhooks).
+- **Webhooks**: inscrições por cliente (`WebhookSubscription`: targetUrl, secret, events[], isActive); cada entrega registrada em `WebhookDeliveryAttempt` (payload, responseStatus, retries, nextRetryAt).
+- **Expression Engine**:
   - calculates a matrix:
     ExpressionEnum -> (monthIndex -> Decimal)
   - results are derived into a monthly summary for API consumers
@@ -139,30 +141,60 @@ src/
 ---
 
 ## Database (PostgreSQL)
-Tables:
-1) api_clients
-  - id, name, isActive, timestamps
-2) api_keys
-  - id, clientId, name, prefix, keyHash, scopes[], isActive, expiresAt, lastUsedAt
-3) simulation_runs
-  - id, clientId, apiKeyId
-  - status, engineVersion
-  - requestPayload (jsonb)
-  - responsePayload (jsonb)
-  - errorPayload (jsonb)
-  - expiresAt, createdAt
-  - idempotencyKey (optional)
 
-Indexes:
+### Tabelas
+
+1) **api_clients**
+   - id, name, isActive, createdAt, updatedAt
+
+2) **api_keys**
+   - id, clientId, name, prefix, keyHash, scopes[], isActive, expiresAt, lastUsedAt, createdAt, updatedAt
+
+3) **simulation_runs**
+   - id, clientId, apiKeyId
+   - status (RECEIVED | QUEUED | PROCESSING | COMPLETED | FAILED; legado: SUCCESS)
+   - engineVersion, requestPayload (jsonb), responsePayload (jsonb), errorPayload (jsonb)
+   - expiresAt, idempotencyKey (optional, unique)
+   - startedAt, finishedAt (quando o worker iniciou/finalizou)
+   - createdAt, updatedAt
+
+4) **simulation_status_history**
+   - id, runId (FK simulation_runs), status, createdAt  
+   - Histórico de mudanças de status por simulação.
+
+5) **simulation_events**
+   - id, runId (FK simulation_runs), eventName, payload (jsonb), createdAt  
+   - Eventos para auditoria e disparo de webhooks (ex.: simulation.completed).
+
+6) **webhook_subscriptions**
+   - id, clientId (FK api_clients), targetUrl, secret, events (text[]), isActive, createdAt, updatedAt  
+   - Inscrições de webhook por cliente; secret usado para HMAC (não retornar em texto puro na API).
+
+7) **webhook_delivery_attempts**
+   - id, webhookId (FK webhook_subscriptions), simulationId (FK simulation_runs, opcional)
+   - eventName, payload (jsonb), responseStatus, responseBody (text), attemptNumber
+   - deliveredAt, failedAt, nextRetryAt, status (pending | delivered | failed), createdAt  
+   - Registro de cada tentativa de entrega para retry e auditoria.
+
+### Índices
+
 - api_keys(client_id), api_keys(prefix)
-- simulation_runs(expires_at), simulation_runs(client_id, created_at), simulation_runs(idempotency_key)
+- simulation_runs(expires_at), simulation_runs(client_id, created_at), simulation_runs(idempotency_key), simulation_runs(status)
+- simulation_status_history(run_id), simulation_events(run_id), simulation_events(event_name)
+- webhook_subscriptions(client_id)
+- webhook_delivery_attempts(webhook_id), webhook_delivery_attempts(simulation_id), webhook_delivery_attempts(status, next_retry_at)
 
-Prisma:
-- Use Prisma Decimal and Json fields.
-- Never store plaintext API keys.
+### Prisma
 
-Migrations:
-- `prisma/migrations/20250222000000_init/migration.sql` — creates api_clients, api_keys, simulation_runs with FKs and indexes. Apply with `npx prisma migrate deploy` (or `prisma migrate dev` in development).
+- Usar campos Prisma Decimal e Json quando aplicável.
+- Nunca armazenar API keys em texto puro; secret de webhook é armazenado para assinatura HMAC e não deve ser exposto na API.
+
+### Migrations
+
+- `prisma/migrations/20250222000000_init/migration.sql` — cria api_clients, api_keys, simulation_runs.
+- `prisma/migrations/20250306120000_add_async_simulation_status_and_webhooks/migration.sql` — adiciona em simulation_runs: updated_at, started_at, finished_at e índice em status; cria simulation_status_history, simulation_events, webhook_subscriptions, webhook_delivery_attempts.
+
+Aplicar com `npx prisma migrate deploy` (ou `prisma migrate dev` em desenvolvimento).
 
 ---
 
